@@ -1,5 +1,5 @@
 class_name DirectionPad
-extends Control
+extends TouchArea
 ## Four arrow buttons for one thumb. The thumb may slide from one arrow to
 ## another without lifting. Each arrow holds the same action its arrow key does.
 
@@ -11,7 +11,6 @@ const _ARROW := Color(1, 1, 1, 0.9)
 ## How far from the pad's middle the thumb must be before it counts, as a
 ## share of half the pad's width.
 const _DEAD_ZONE := 0.2
-const _NO_FINGER := -1
 ## Each arrow's action and which third of the pad it is in, column then row.
 const _ARROWS := {
 	InputActions.MOVE_UP: Vector2i(1, 0),
@@ -23,34 +22,25 @@ const _THIRDS := 3.0
 ## The arrow shape, pointing up, in a square from -1 to 1.
 const _ARROW_SHAPE: PackedVector2Array = [Vector2(0, -0.45), Vector2(0.45, 0.35), Vector2(-0.45, 0.35)]
 
-var _finger := _NO_FINGER
 ## The action being held, or empty for none.
 var _held := &""
 
 
 func _init() -> void:
+	super()
 	size = SIZE
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
-		return
-	if event is InputEventScreenTouch:
-		if event.pressed and _finger == _NO_FINGER and get_global_rect().has_point(event.position):
-			_finger = event.index
-			_hold(action_towards(event.position - get_global_rect().get_center()))
-		elif not event.pressed and event.index == _finger:
-			_finger = _NO_FINGER
-			_hold(&"")
-	elif event is InputEventScreenDrag and event.index == _finger:
-		_hold(action_towards(event.position - get_global_rect().get_center()))
+func _touched(touch: Vector2) -> void:
+	_hold(action_towards(touch - get_global_rect().get_center()))
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
-		_finger = _NO_FINGER
-		_hold(&"")
+func _dragged(touch: Vector2) -> void:
+	_touched(touch)
+
+
+func _lifted() -> void:
+	_hold(&"")
 
 
 func _draw() -> void:
