@@ -1,0 +1,26 @@
+; Engine configuration file for The Floor Is a Lie.
+
+config_version=5
+
+[application]
+
+config/name="The Floor Is a Lie"
+run/main_scene="res://src/app/main.tscn"
+config/icon="res://assets/sprites/mask.png"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1200
+window/size/viewport_height=850
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+textures/canvas_textures/default_texture_filter=2
+environment/defaults/default_clear_color=Color(0.078, 0.078, 0.118, 1)
