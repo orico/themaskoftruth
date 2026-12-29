@@ -14,6 +14,8 @@ import org.thetruthmask.floorisalie.gui.UIManager
  * @param mouse pygame.mouse.get_pos()
  * @param tapIsAnyKey Android addition: a tap that no button takes counts as a key press on the
  *   "Push Any Key" screens (menu and level clear), since a phone has no keyboard.
+ * @param onQuit pygame's QUIT ends Game.run()'s loop, which closes the desktop game; here the
+ *   host is told instead, and closes the app.
  */
 class Game(
     private val keys: KeyState,
@@ -21,6 +23,7 @@ class Game(
     val events: EventQueue = EventQueue(),
     val timers: EventTimers = EventTimers(events) { System.currentTimeMillis() },
     private val tapIsAnyKey: Boolean = true,
+    private val onQuit: () -> Unit = {},
 ) {
     val config = Config()
 
@@ -163,7 +166,10 @@ class Game(
     fun step(timeDelta: Double) {
         timers.pump()
         for (event in events.get()) {
-            if (event is GameEvent.Quit) Log.i(TAG, "Quit event received")
+            if (event is GameEvent.Quit) {
+                Log.i(TAG, "Quit event received")
+                onQuit()
+            }
 
             // Handle UI events
             val consumed = uiManager.processEvents(event)

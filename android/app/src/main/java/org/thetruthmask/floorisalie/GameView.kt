@@ -12,9 +12,10 @@ import java.util.concurrent.ConcurrentLinkedQueue
 /**
  * Hosts the game: a dedicated thread runs Game.run()'s loop (pygame's clock.tick(60) pacing,
  * dt from the real elapsed milliseconds), and each frame is drawn in the game's 1200x850
- * coordinates, scaled to fit the screen and centred.
+ * coordinates, scaled to fit the screen and centred. [onQuit] is called on the UI thread when the
+ * player asks to close the game.
  */
-class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
+class GameView(context: Context, private val onQuit: () -> Unit) : SurfaceView(context), SurfaceHolder.Callback {
     private sealed class Input {
         data class Touch(val action: Int, val pointerId: Int, val x: Int, val y: Int) : Input()
         data class Key(val down: Boolean, val key: Int) : Input()
@@ -94,7 +95,7 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback 
             val mixer = AndroidMixer(context.assets)
             Mixer.current = mixer
             Assets.instance = Assets(context.assets, mixer)
-            g = Game(keys = KeyState { physicalKeys.contains(it) || controls?.heldKeys?.contains(it) == true }, mouse = { mousePos })
+            g = Game(keys = KeyState { physicalKeys.contains(it) || controls?.heldKeys?.contains(it) == true }, mouse = { mousePos }, onQuit = { post(onQuit) })
             controls = TouchControls(g.events)
             game = g
         } else {
