@@ -10,18 +10,31 @@ import org.thetruthmask.floorisalie.gui.IntRect
  * below the HUD. They stand in for the keyboard: the D-pad is held like the arrow keys
  * (pygame.key.get_pressed), and every other button sends the same KEYDOWN the desktop key does.
  * Shown only while playing (and during the death animation); the editor and result screens are
- * driven by their own buttons and taps.
+ * driven by their own buttons and taps. The one exception is Quit, which is also on the main menu:
+ * it stands in for the close button of the desktop window, and sends the same QUIT.
  */
 class TouchControls(private val events: EventQueue) {
-    class Button(val rect: IntRect, val label: String, val key: Int, val isDpad: Boolean)
+    /** A button with no [key] is the window's close button. [shownIn] lists the game states it is on screen in. */
+    class Button(
+        val rect: IntRect,
+        val label: String,
+        val key: Int?,
+        val isDpad: Boolean,
+        val shownIn: Set<String> = WHILE_PLAYING,
+    ) {
+        val pressEvent: GameEvent get() = if (key != null) GameEvent.KeyDown(key) else GameEvent.Quit
+        val releaseEvent: GameEvent? get() = if (key != null) GameEvent.KeyUp(key) else null
+    }
 
     val buttons = listOf(
         // Key row: R, E, B, U, C
         Button(IntRect(890, 118, 96, 40), "Restart", Keys.R, false),
         Button(IntRect(992, 118, 96, 40), "Editor", Keys.E, false),
         Button(IntRect(1094, 118, 96, 40), "Music", Keys.B, false),
-        Button(IntRect(890, 164, 147, 40), "Mute", Keys.U, false),
-        Button(IntRect(1043, 164, 147, 40), "Cheat", Keys.C, false),
+        // Key row: U, C, and the window's close button
+        Button(IntRect(890, 164, 96, 40), "Mute", Keys.U, false),
+        Button(IntRect(992, 164, 96, 40), "Cheat", Keys.C, false),
+        Button(IntRect(1094, 164, 96, 40), QUIT_LABEL, null, false, WHILE_PLAYING + MENU),
         // D-pad
         Button(IntRect(992, 222, 96, 96), "▲", Keys.UP, true),
         Button(IntRect(892, 318, 100, 96), "◀", Keys.LEFT, true),
@@ -36,21 +49,22 @@ class TouchControls(private val events: EventQueue) {
 
     /** Movement keys currently held through the D-pad. */
     val heldKeys: Set<Int>
-        get() = owners.values.filterNotNull().filter { it.isDpad }.map { it.key }.toSet()
+        get() = owners.values.filterNotNull().filter { it.isDpad }.mapNotNull { it.key }.toSet()
 
-    fun isVisible(gameState: String) = gameState == "playing" || gameState == "dying"
+    private val dpad = buttons.filter { it.isDpad }
+
+    /** The buttons on screen in a game state. */
+    fun shownIn(gameState: String) = buttons.filter { gameState in it.shownIn }
 
     fun owns(pointerId: Int) = owners.containsKey(pointerId)
 
-    private fun hit(x: Int, y: Int, dpadOnly: Boolean = false) =
-        buttons.firstOrNull { (!dpadOnly || it.isDpad) && it.rect.contains(x, y) }
+    private fun hit(x: Int, y: Int, among: List<Button>) = among.firstOrNull { it.rect.contains(x, y) }
 
     /** A finger touched down; returns true when a control takes it. */
     fun onPointerDown(pointerId: Int, x: Int, y: Int, gameState: String): Boolean {
-        if (!isVisible(gameState)) return false
-        val button = hit(x, y) ?: return false
+        val button = hit(x, y, shownIn(gameState)) ?: return false
         owners[pointerId] = button
-        events.post(GameEvent.KeyDown(button.key))
+        events.post(button.pressEvent)
         return true
     }
 
@@ -59,17 +73,17 @@ class TouchControls(private val events: EventQueue) {
         if (!owners.containsKey(pointerId)) return
         val current = owners[pointerId]
         if (current != null && !current.isDpad) return
-        val next = hit(x, y, dpadOnly = true)
+        val next = hit(x, y, dpad)
         if (next !== current) {
-            current?.let { events.post(GameEvent.KeyUp(it.key)) }
-            next?.let { events.post(GameEvent.KeyDown(it.key)) }
+            current?.releaseEvent?.let(events::post)
+            next?.let { events.post(it.pressEvent) }
             owners[pointerId] = next
         }
     }
 
     fun onPointerUp(pointerId: Int) {
         if (!owners.containsKey(pointerId)) return
-        owners.remove(pointerId)?.let { events.post(GameEvent.KeyUp(it.key)) }
+        owners.remove(pointerId)?.releaseEvent?.let(events::post)
     }
 
     fun releaseAll() {
@@ -84,10 +98,11 @@ class TouchControls(private val events: EventQueue) {
     }
 
     fun draw(canvas: Canvas, gameState: String, maskAvailable: Boolean) {
-        if (!isVisible(gameState)) return
+        val shown = shownIn(gameState)
+        if (shown.isEmpty()) return
         val pressed = owners.values.filterNotNull().toSet()
         text.typeface = Gfx.typeface("fonts/FiraCode-Regular.ttf")
-        for (b in buttons) {
+        for (b in shown) {
             val r = RectF(b.rect.x.toFloat(), b.rect.y.toFloat(), b.rect.right.toFloat(), b.rect.bottom.toFloat())
             val isPressed = b in pressed
             val dim = b.key == Keys.M && !maskAvailable
@@ -110,5 +125,11 @@ class TouchControls(private val events: EventQueue) {
             val baseline = r.centerY() - (fm.ascent + fm.descent) / 2
             canvas.drawText(b.label, r.centerX(), baseline, text)
         }
+    }
+
+    companion object {
+        const val QUIT_LABEL = "Quit"
+        val WHILE_PLAYING = setOf("playing", "dying")
+        val MENU = setOf("menu")
     }
 }

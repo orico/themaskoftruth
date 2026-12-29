@@ -820,7 +820,8 @@ up in the next Android build too.
 On the phone the game is scaled to fit the screen. Because a phone has no keyboard, the empty
 column to the right of the board holds touch controls: a D-pad, a MASK button, and
 Restart / Editor / Music / Mute / Cheat (the `R` `E` `B` `U` `C` keys). Tapping the
-"Push Any Key" screens continues, and the Back button leaves the level editor.
+"Push Any Key" screens continues, and the Back button leaves the level editor. The Quit
+button, on the main menu and beside the board while playing, closes the app.
 A Bluetooth or USB keyboard works with the desktop keys.
 
 #### One-time setup (computer)

@@ -24,7 +24,7 @@ class MainActivity : Activity() {
             return
         }
 
-        val view = GameView(this)
+        val view = GameView(this, ::finishAndRemoveTask)
         gameView = view
         setContentView(view)
         hideSystemBars()
