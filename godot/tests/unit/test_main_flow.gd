@@ -20,6 +20,20 @@ func _press(key: Key) -> void:
 		tree.root.push_input(event)
 
 
+## A click, which is also what a tap on a touch screen arrives as, at a
+## place on the 1200 by 850 stage.
+func _click(main: Control, on_stage: Vector2) -> void:
+	var at := on_stage + ((main.size - Layout.STAGE_SIZE) / 2.0).floor()
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		# True: the place is given in the game's own measure, not in window pixels.
+		tree.root.push_input(event, true)
+
+
 func _run(main: Control, updates: int) -> void:
 	for update in updates:
 		main.advance(_STEP)
@@ -94,4 +108,40 @@ func test_leaving_the_editor_without_changes_carries_on_the_attempt() -> void:
 	check_equal(main.showing, _Showing.PLAY, "playing")
 	check(main.session == attempt, "the same attempt")
 	check_near(attempt.score.seconds, 30 * _STEP, 0.001, "the clock stood still in the editor")
+	main.free()
+
+
+func test_a_tap_starts_the_game_and_goes_on_after_a_cleared_level() -> void:
+	var main := _new_game()
+	_click(main, Vector2(600, 600))
+	check_equal(main.showing, _Showing.PLAY, "a tap on the title starts the game")
+	_click(main, Vector2(400, 400))
+	check_equal(main.showing, _Showing.PLAY, "a tap on the board changes nothing")
+	_press(KEY_C)
+	_run(main, 1)
+	_click(main, Vector2(600, 300))
+	check_equal(main.level_index, 1, "a tap on the level-clear screen goes on to the next level")
+	main.free()
+
+
+func test_the_buttons_on_the_result_screens_work() -> void:
+	var main := _new_game()
+	_press(KEY_SPACE)
+	_press(KEY_C)
+	_run(main, 1)
+	_click(main, Vector2(330, 670))
+	check_equal(main.showing, _Showing.PLAY, "Try Again leaves the level-clear screen")
+	check_equal(main.level_index, 0, "Try Again plays the same level")
+	Input.action_press(InputActions.MOVE_DOWN)
+	_run(main, 10)
+	Input.action_release(InputActions.MOVE_DOWN)
+	_run(main, 36 * 6)
+	main.start_level(2)
+	Input.action_press(InputActions.MOVE_DOWN)
+	_run(main, 30)
+	Input.action_release(InputActions.MOVE_DOWN)
+	_run(main, 36 * 6)
+	check_equal(main.showing, _Showing.GAME_OVER, "game over on the third level")
+	_click(main, Vector2(753, 565))
+	check_equal(main.level_index, 0, "Restart goes back to the first level")
 	main.free()

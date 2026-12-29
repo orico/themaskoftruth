@@ -28,6 +28,9 @@ var _touch_controls: TouchControls
 
 func _ready() -> void:
 	InputActions.register()
+	# Clicks and taps that no button takes must fall through to this script,
+	# which treats them as "any key" on the title and level-clear screens.
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.size = Layout.STAGE_SIZE
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stage)
