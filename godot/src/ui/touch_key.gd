@@ -21,7 +21,7 @@ func _init(text: String, action: StringName, font_size: int) -> void:
 	_label = UiStyle.small_label(text, Rect2())
 	_label.add_theme_font_size_override("font_size", font_size)
 	_label.add_theme_color_override("font_color", _TEXT)
-	_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_label)
 
 
