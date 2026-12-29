@@ -20,6 +20,10 @@ The core gameplay revolves around a high-stakes memory puzzle: peek at the truth
 - **Professional Architecture**: Modular design with comprehensive testing
 - **Asset Pipeline**: Optimized sprite and audio management
 
+## 🕹️ Godot 4 Version
+
+The folder [`godot/`](godot/README.md) holds the same game rebuilt for the Godot 4 engine. It uses the same levels, pictures and sounds as the Python version, and builds for Android. Run it with `godot --path godot`.
+
 ## 🎯 Gameplay Mechanics
 
 ### Core Concept

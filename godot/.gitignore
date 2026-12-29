@@ -1,0 +1,4 @@
+# Godot's cache, rebuilt by `godot --headless --import`
+.godot/
+# Screenshots and built apps
+build/
